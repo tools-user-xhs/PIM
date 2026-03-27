@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Proforma Invoice Generator | 外贸形式发票</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f8;
+            font-family: 'Segoe UI', 'Roboto', 'Inter', system-ui, -apple-system, sans-serif;
+            padding: 40px 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 登录模态框样式 */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        .login-modal {
+            background: white;
+            border-radius: 32px;
+            padding: 40px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .login-modal h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e4663, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .login-modal .sub {
+            text-align: center;
+            margin-bottom: 28px;
+            border-left: none;
+            padding-left: 0;
+        }
+        .login-input {
+            margin-bottom: 20px;
+        }
+        .login-input label {
+            display: block;
+            font-weight: 600;
+            color: #1e4663;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        .login-input input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #e2eaf1;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .login-input input:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.12);
+        }
+        .login-btn {
+            width: 100%;
+            background: #1f5e7e;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 16px;
+            transition: 0.2s;
+        }
+        .login-btn:hover {
+            background: #0f4a66;
+            transform: translateY(-1px);
+        }
+        .login-error {
+            color: #dc2626;
+            font-size: 0.8rem;
+            text-align: center;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .app-container {
+            max-width: 1600px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 32px;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* 登出按钮 */
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 8px 20px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #1f5e7e;
+            transition: all 0.2s;
+            display: none;
+        }
+        .logout-btn:hover {
+            background: #fee9e9;
+            color: #b91c1c;
+        }
+        .logout-btn.visible {
+            display: block;
+        }
+
+        .lang-switch {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 6px;
+            display: flex;
+            gap: 4px;
+        }
+        .lang-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 32px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f0f2f5;
+            color: #5b6e8c;
+        }
+        .lang-btn.active {
+            background: #1f5e7e;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .lang-btn:hover:not(.active) {
+            background: #e2e8f0;
+        }
+
+        .input-panel {
+            flex: 1.2;
+            min-width: 340px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            padding: 28px 28px;
+            height: fit-content;
+        }
+
+        .input-panel h2 {
+            font-size: 1.55rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e4663, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .sub {
+            color: #5b6e8c;
+            font-size: 0.85rem;
+            margin-bottom: 28px;
+            border-left: 3px solid #2c7da0;
+            padding-left: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #1e4663;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .form-group input {
+            padding: 11px 15px;
+            border: 1.5px solid #e2eaf1;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            font-family: inherit;
+            background: #ffffff;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.12);
+        }
+
+        .item-row {
+            background: #fafcff;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid #eef2f8;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            font-weight: 600;
+            color: #2c5a7a;
+            font-size: 0.9rem;
+        }
+
+        .remove-item {
+            background: none;
+            border: none;
+            color: #b91c1c;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+
+        .remove-item:hover {
+            background: #fee9e9;
+        }
+
+        .btn-add {
+            background: #f0f6fe;
+            border: 1.5px dashed #4a7c9c;
+            color: #1f5e7e;
+            padding: 11px;
+            border-radius: 40px;
+            width: 100%;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+
+        .btn-add:hover {
+            background: #e5f0fa;
+            border-color: #2c7da0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 14px;
+            margin-top: 28px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: #1f5e7e;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+        }
+
+        .btn-primary:hover {
+            background: #0f4a66;
+            transform: translateY(-1px);
+        }
+
+        .btn-export {
+            background: #2c6e49;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .btn-export:hover {
+            background: #1e563a;
+            transform: translateY(-1px);
+        }
+
+        .preview-panel {
+            flex: 1.8;
+            min-width: 620px;
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.12);
+            padding: 36px 40px;
+        }
+
+        .pi-document {
+            font-family: 'Times New Roman', 'Georgia', '宋体', 'SimSun', serif;
+            background: white;
+            color: #1e2f3e;
+            line-height: 1.5;
+        }
+
+        .pi-header {
+            text-align: center;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #1e4663;
+            padding-bottom: 16px;
+        }
+        .pi-header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #1e3a5f;
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        .two-columns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            margin-bottom: 24px;
+        }
+        .seller-box, .buyer-box {
+            flex: 1;
+            background: #fefefe;
+            padding: 16px 20px;
+            border: 1px solid #e2ecf5;
+            border-radius: 16px;
+        }
+        .seller-box h4, .buyer-box h4 {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1f5e7e;
+            margin-bottom: 12px;
+            border-left: 3px solid #2c7da0;
+            padding-left: 12px;
+        }
+        .seller-box p, .buyer-box p {
+            margin: 6px 0;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #2c3e50;
+        }
+
+        .pi-meta {
+            margin-bottom: 28px;
+            background: #f9fbfe;
+            padding: 14px 20px;
+            border-radius: 16px;
+            border-left: 4px solid #2c7da0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 32px;
+            font-size: 12.5px;
+        }
+        .pi-meta-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pi-meta-item strong {
+            font-weight: 700;
+            color: #1e4663;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 28px 0 24px;
+            font-size: 12px;
+        }
+        .items-table th, .items-table td {
+            border: 1px solid #dce5ef;
+            padding: 12px 12px;
+            vertical-align: top;
+        }
+        .items-table th {
+            background: #f0f6fc;
+            font-weight: 800;
+            font-size: 12px;
+            color: #1e4663;
+        }
+        .items-table th:nth-child(1), .items-table td:nth-child(1) { text-align: center; width: 5%; }
+        .items-table th:nth-child(2), .items-table td:nth-child(2) { text-align: left; }
+        .items-table th:nth-child(3), .items-table td:nth-child(3) { text-align: right; }
+        .items-table th:nth-child(4), .items-table td:nth-child(4) { text-align: right; }
+        .items-table th:nth-child(5), .items-table td:nth-child(5) { text-align: right; }
+
+        .totals {
+            margin-top: 20px;
+            padding: 16px 20px;
+            background: #fafdff;
+            border-radius: 16px;
+            border: 1px solid #e9f0f5;
+        }
+        .totals-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .totals-line.left-group {
+            justify-content: flex-start;
+            gap: 40px;
+        }
+        .grand-total {
+            font-size: 15px;
+            margin-top: 12px;
+        }
+        
+        .signature-area {
+            margin-top: 40px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 40px;
+            padding: 20px 0 10px 0;
+        }
+        .signature-left {
+            flex: 1;
+        }
+        .signature-right {
+            flex: 1;
+            text-align: right;
+        }
+        .signature-line {
+            border-top: 1px solid #2c3e50;
+            min-width: 200px;
+            margin-top: 40px;
+            padding-top: 8px;
+            font-size: 11px;
+            color: #4a627a;
+        }
+        .signature-line-left {
+            border-top: 1px solid #2c3e50;
+            width: 220px;
+            margin-top: 40px;
+            padding-top: 8px;
+            font-size: 11px;
+            color: #4a627a;
+        }
+        
+        .terms-block {
+            margin-top: 20px;
+            border-top: 1px dashed #cddfe8;
+            padding-top: 20px;
+            font-size: 10.5px;
+            color: #2d4a6e;
+        }
+        .terms-block p {
+            margin: 8px 0;
+        }
+        
+        .footer-note {
+            text-align: center;
+            margin-top: 25px;
+            padding-top: 15px;
+            font-size: 9px;
+            color: #7c8ea0;
+            border-top: 1px solid #e9edf2;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
+            .input-panel, .btn-export, .btn-primary, .btn-add, .remove-item, .action-buttons, .sub, .input-panel h2, .lang-switch, .logout-btn {
+                display: none;
+            }
+            .preview-panel {
+                box-shadow: none;
+                padding: 0.2in;
+                margin: 0;
+                background: white;
+            }
+        }
+
+        @media (max-width: 780px) {
+            .preview-panel {
+                min-width: 100%;
+                padding: 24px;
+            }
+            .two-columns {
+                flex-direction: column;
+            }
+            .signature-area {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 30px;
+            }
+            .signature-right {
+                text-align: left;
+            }
+            .lang-switch {
+                position: fixed;
+                top: 10px;
+                right: 10px;
+            }
+            .logout-btn {
+                position: fixed;
+                top: 10px;
+                left: 10px;
+            }
+            .lang-btn {
+                padding: 6px 16px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer" style="display: none;">
+    <button class="logout-btn" id="logoutBtn">🚪 退出登录</button>
+    <div class="lang-switch">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">English</button>
+    </div>
+
+    <div class="input-panel">
+        <h2 id="panelTitle">📄 形式发票 · PI 生成器</h2>
+        <div class="sub" id="panelSub">填写产品明细 · 自动计算总价 · 专业左对齐排版</div>
+
+        <div id="itemsContainer"></div>
+        <button type="button" class="btn-add" id="addItemBtn">+ 添加产品行</button>
+
+        <div style="margin-top: 28px; border-top: 1px solid #e9f0f5; padding-top: 22px;">
+            <div class="form-group">
+                <label id="labelSeller">🏢 卖方 (Seller)</label>
+                <input type="text" id="sellerName" value="SHINY STAR IMPORT & EXPORT CO., LTD.">
+            </div>
+            <div class="form-group">
+                <label id="labelSellerAddr">📍 卖方地址/联系方式</label>
+                <input type="text" id="sellerAddress" value="No.88 Trade Road, Ningbo, China | Tel: +86 574 8888 6666">
+            </div>
+            <div class="form-group">
+                <label id="labelBuyer">🏢 买方 (Buyer)</label>
+                <input type="text" id="buyerName" value="EURO LINK LTD.">
+            </div>
+            <div class="form-group">
+                <label id="labelBuyerAddr">📍 买方地址/联系方式</label>
+                <input type="text" id="buyerAddress" value="22 Commerce Street, London, UK | VAT: GB123456789">
+            </div>
+            <div class="form-group">
+                <label id="labelPINumber">📄 PI 编号 (自动生成可编辑)</label>
+                <input type="text" id="piNumber" placeholder="自动生成">
+            </div>
+            <input type="hidden" id="piDate" value="">
+            <div class="form-group">
+                <label id="labelTerms">🚢 贸易术语 / 付款条件</label>
+                <input type="text" id="paymentTerms" value="T/T 30% Deposit, Balance before shipment | CIF Ningbo">
+            </div>
+            <div class="form-group">
+                <label id="labelRemarks">✍️ 备注 / 银行信息</label>
+                <input type="text" id="remarks" value="Bank: China Construction Bank, Swift: PCBCCNBJ, Account: 6217****8888">
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn-primary" id="generateBtn">✨ 生成 PI 单据</button>
+            <button class="btn-export" id="exportBtn">🖨️ 导出 / 打印 PI</button>
+        </div>
+        <div class="sub" style="margin-top: 14px; font-size: 10px;" id="footerHint">✓ 自动填充日期与PI号 ✓ 打印行间距舒适 ✓ 左对齐专业外贸样式</div>
+    </div>
+
+    <div class="preview-panel">
+        <div id="piPreviewArea" class="pi-document">
+            <div style="text-align:center; color: #9aaec3; padding: 70px 20px;" id="placeholderText">填写产品信息，自动生成形式发票</div>
+        </div>
+    </div>
+</div>
+
+<!-- 登录模态框 -->
+<div class="login-overlay" id="loginOverlay">
+    <div class="login-modal">
+        <h2>📄 PI 生成器</h2>
+        <div class="sub">登录后使用形式发票生成功能</div>
+        <div class="login-input">
+            <label>👤 账号</label>
+            <input type="text" id="loginUsername" placeholder="请输入账号">
+        </div>
+        <div class="login-input">
+            <label>🔒 密码</label>
+            <input type="password" id="loginPassword" placeholder="请输入密码">
+        </div>
+        <button class="login-btn" id="loginBtn">登 录</button>
+        <div class="login-error" id="loginError">账号或密码错误</div>
+    </div>
+</div>
+
+<script>
+    const translations = {
+        zh: {
+            panelTitle: "📄 形式发票 · PI 生成器",
+            panelSub: "填写产品明细 · 自动计算总价 · 专业左对齐排版",
+            labelSeller: "🏢 卖方 (Seller)",
+            labelSellerAddr: "📍 卖方地址/联系方式",
+            labelBuyer: "🏢 买方 (Buyer)",
+            labelBuyerAddr: "📍 买方地址/联系方式",
+            labelPINumber: "📄 PI 编号 (自动生成可编辑)",
+            labelTerms: "🚢 贸易术语 / 付款条件",
+            labelRemarks: "✍️ 备注 / 银行信息",
+            footerHint: "✓ 自动填充日期与PI号 ✓ 打印行间距舒适 ✓ 左对齐专业外贸样式",
+            placeholderText: "填写产品信息，自动生成形式发票",
+            generateBtn: "✨ 生成 PI 单据",
+            exportBtn: "🖨️ 导出 / 打印 PI",
+            addItemBtn: "+ 添加产品行",
+            productLabel: "产品",
+            deleteBtn: "✖ 删除",
+            descriptionLabel: "品名 (Description)",
+            qtyLabel: "数量 (Qty)",
+            priceLabel: "单价 (USD)",
+            sellerTitle: "卖方 / SELLER",
+            buyerTitle: "买方 / BUYER",
+            piNoLabel: "形式发票号 (PI No.) :",
+            dateLabel: "签发日期 (Date) :",
+            tableNo: "No.",
+            tableDesc: "品名 (Description of Goods)",
+            tableQty: "数量 (Qty)",
+            tablePrice: "单价 (USD)",
+            tableTotal: "总价 (USD)",
+            subtotal: "小计 (Subtotal) :",
+            paymentTermsLabel: "贸易术语 / 付款条件 :",
+            totalAmount: "TOTAL AMOUNT :",
+            authorizedSignature: "Authorized Signature",
+            companyStamp: "Company Stamp",
+            bankRemark: "📌 银行 / 备注信息 :",
+            declaration: "📜 声明 :",
+            declarationText: "This Proforma Invoice is for reference only. Final price subject to contract & confirmation.",
+            footerNote: "Electronic document valid for reference | 打印签字后具备形式发票效力",
+            proformaTitle: "PROFORMA INVOICE",
+            noItems: "— 无产品明细，请添加 —",
+            logout: "🚪 退出登录"
+        },
+        en: {
+            panelTitle: "📄 Proforma Invoice · PI Generator",
+            panelSub: "Fill in product details · Auto-calculate total · Professional left-aligned layout",
+            labelSeller: "🏢 Seller",
+            labelSellerAddr: "📍 Seller Address / Contact",
+            labelBuyer: "🏢 Buyer",
+            labelBuyerAddr: "📍 Buyer Address / Contact",
+            labelPINumber: "📄 PI Number (Auto-generated, editable)",
+            labelTerms: "🚢 Trade Terms / Payment Terms",
+            labelRemarks: "✍️ Remarks / Bank Info",
+            footerHint: "✓ Auto-filled date & PI number ✓ Comfortable print line spacing ✓ Professional left alignment",
+            placeholderText: "Fill in product information to generate Proforma Invoice",
+            generateBtn: "✨ Generate PI",
+            exportBtn: "🖨️ Export / Print PI",
+            addItemBtn: "+ Add Product",
+            productLabel: "Product",
+            deleteBtn: "✖ Delete",
+            descriptionLabel: "Description",
+            qtyLabel: "Qty",
+            priceLabel: "Unit Price (USD)",
+            sellerTitle: "SELLER",
+            buyerTitle: "BUYER",
+            piNoLabel: "PI No. :",
+            dateLabel: "Date :",
+            tableNo: "No.",
+            tableDesc: "Description of Goods",
+            tableQty: "Qty",
+            tablePrice: "Unit Price (USD)",
+            tableTotal: "Total (USD)",
+            subtotal: "Subtotal :",
+            paymentTermsLabel: "Payment Terms :",
+            totalAmount: "TOTAL AMOUNT :",
+            authorizedSignature: "Authorized Signature",
+            companyStamp: "Company Stamp",
+            bankRemark: "📌 Bank / Remarks :",
+            declaration: "📜 Declaration :",
+            declarationText: "This Proforma Invoice is for reference only. Final price subject to contract & confirmation.",
+            footerNote: "Electronic document valid for reference | Valid after printing and signing",
+            proformaTitle: "PROFORMA INVOICE",
+            noItems: "— No products, please add —",
+            logout: "🚪 Logout"
+        }
+    };
+
+    let currentLang = 'zh';
+    let items = [
+        { name: "LED 台灯", qty: 100, price: 12.50 },
+        { name: "蓝牙音箱", qty: 50, price: 23.80 }
+    ];
+    let isLoggedIn = false;
+
+    // 固定账号密码验证
+    const VALID_USERNAME = "user001";
+    const VALID_PASSWORD = "123456";
+
+    function checkLogin(username, password) {
+        return username === VALID_USERNAME && password === VALID_PASSWORD;
+    }
+
+    function handleLogin() {
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        const errorEl = document.getElementById('loginError');
+        
+        if (checkLogin(username, password)) {
+            isLoggedIn = true;
+            localStorage.setItem('pi_user', username);
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            document.getElementById('logoutBtn').classList.add('visible');
+            initApp();
+        } else {
+            errorEl.style.display = 'block';
+            setTimeout(() => {
+                errorEl.style.display = 'none';
+            }, 2000);
+        }
+    }
+
+    function handleLogout() {
+        isLoggedIn = false;
+        localStorage.removeItem('pi_user');
+        document.getElementById('appContainer').style.display = 'none';
+        document.getElementById('logoutBtn').classList.remove('visible');
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+    }
+
+    function generateAutoPINumber() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const baseDate = `${year}${month}${day}`;
+        const random = String(Math.floor(Math.random() * 900) + 100);
+        return `PI-${baseDate}-${random}`;
+    }
+
+    function getCurrentDate() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function setAutoFields() {
+        const piNumberInput = document.getElementById('piNumber');
+        if (piNumberInput && (!piNumberInput.value || piNumberInput.value.trim() === "")) {
+            piNumberInput.value = generateAutoPINumber();
+        }
+        const dateHidden = document.getElementById('piDate');
+        if (dateHidden && !dateHidden.value) {
+            dateHidden.value = getCurrentDate();
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    function updateUIText() {
+        const t = translations[currentLang];
+        document.getElementById('panelTitle').innerHTML = t.panelTitle;
+        document.getElementById('panelSub').innerHTML = t.panelSub;
+        document.getElementById('labelSeller').innerHTML = t.labelSeller;
+        document.getElementById('labelSellerAddr').innerHTML = t.labelSellerAddr;
+        document.getElementById('labelBuyer').innerHTML = t.labelBuyer;
+        document.getElementById('labelBuyerAddr').innerHTML = t.labelBuyerAddr;
+        document.getElementById('labelPINumber').innerHTML = t.labelPINumber;
+        document.getElementById('labelTerms').innerHTML = t.labelTerms;
+        document.getElementById('labelRemarks').innerHTML = t.labelRemarks;
+        document.getElementById('footerHint').innerHTML = t.footerHint;
+        document.getElementById('placeholderText').innerHTML = t.placeholderText;
+        document.getElementById('generateBtn').innerHTML = t.generateBtn;
+        document.getElementById('exportBtn').innerHTML = t.exportBtn;
+        document.getElementById('addItemBtn').innerHTML = t.addItemBtn;
+        document.getElementById('logoutBtn').innerHTML = t.logout;
+        
+        renderItemsInput();
+        generatePI();
+    }
+
+    function addProductItem() {
+        items.push({ name: currentLang === 'zh' ? "新产品" : "New Product", qty: 1, price: 0 });
+        renderItemsInput();
+        generatePI();
+    }
+
+    function renderItemsInput() {
+        const container = document.getElementById('itemsContainer');
+        if (!container) return;
+        const t = translations[currentLang];
+        container.innerHTML = '';
+        items.forEach((item, idx) => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'item-row';
+            rowDiv.innerHTML = `
+                <div class="item-header">
+                    <span>📦 ${t.productLabel} ${idx+1}</span>
+                    <button class="remove-item" data-idx="${idx}" ${items.length === 1 ? 'disabled style="opacity:0.5;"' : ''}>${t.deleteBtn}</button>
+                </div>
+                <div class="form-group" style="margin-bottom:12px">
+                    <label>${t.descriptionLabel}</label>
+                    <input type="text" class="item-name" value="${escapeHtml(item.name)}" placeholder="${t.descriptionLabel}">
+                </div>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <div class="form-group" style="flex:1">
+                        <label>${t.qtyLabel}</label>
+                        <input type="number" class="item-qty" value="${item.qty}" step="1" min="0">
+                    </div>
+                    <div class="form-group" style="flex:1">
+                        <label>${t.priceLabel}</label>
+                        <input type="number" class="item-price" value="${item.price}" step="0.01" min="0">
+                    </div>
+                </div>
+            `;
+            container.appendChild(rowDiv);
+        });
+
+        document.querySelectorAll('.remove-item').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.dataset.idx);
+                if (items.length === 1) {
+                    alert(currentLang === 'zh' ? "至少保留一项产品明细" : "At least one product item is required");
+                    return;
+                }
+                items.splice(idx, 1);
+                renderItemsInput();
+                generatePI();
+            });
+        });
+
+        document.querySelectorAll('.item-name').forEach((input, idx) => {
+            input.addEventListener('input', (e) => { if(items[idx]) items[idx].name = e.target.value; generatePI(); });
+        });
+        document.querySelectorAll('.item-qty').forEach((input, idx) => {
+            input.addEventListener('input', (e) => { 
+                if(items[idx]) items[idx].qty = parseFloat(e.target.value) || 0; 
+                generatePI(); 
+            });
+        });
+        document.querySelectorAll('.item-price').forEach((input, idx) => {
+            input.addEventListener('input', (e) => { 
+                if(items[idx]) items[idx].price = parseFloat(e.target.value) || 0; 
+                generatePI(); 
+            });
+        });
+    }
+
+    function getOtherFields() {
+        let piNum = document.getElementById('piNumber').value.trim();
+        if (!piNum) {
+            piNum = generateAutoPINumber();
+            document.getElementById('piNumber').value = piNum;
+        }
+        let piDateVal = document.getElementById('piDate').value;
+        if (!piDateVal) {
+            piDateVal = getCurrentDate();
+            document.getElementById('piDate').value = piDateVal;
+        }
+        return {
+            sellerName: document.getElementById('sellerName').value.trim() || "SHINY STAR IMPORT & EXPORT CO., LTD.",
+            sellerAddress: document.getElementById('sellerAddress').value.trim() || "No.88 Trade Road, Ningbo, China",
+            buyerName: document.getElementById('buyerName').value.trim() || "EURO LINK LTD.",
+            buyerAddress: document.getElementById('buyerAddress').value.trim() || "22 Commerce Street, London, UK",
+            piNumber: piNum,
+            piDate: piDateVal,
+            paymentTerms: document.getElementById('paymentTerms').value.trim() || "T/T Advance, L/C at sight",
+            remarks: document.getElementById('remarks').value.trim() || "Bank Remittance Info"
+        };
+    }
+
+    function generatePI() {
+        const rows = document.querySelectorAll('.item-row');
+        if(rows.length === items.length) {
+            for(let i = 0; i < rows.length; i++) {
+                const nameInp = rows[i].querySelector('.item-name');
+                const qtyInp = rows[i].querySelector('.item-qty');
+                const priceInp = rows[i].querySelector('.item-price');
+                if(nameInp && items[i]) items[i].name = nameInp.value;
+                if(qtyInp && items[i]) items[i].qty = parseFloat(qtyInp.value) || 0;
+                if(priceInp && items[i]) items[i].price = parseFloat(priceInp.value) || 0;
+            }
+        }
+
+        const fields = getOtherFields();
+        const t = translations[currentLang];
+        let totalAmount = 0;
+        let itemRowsHtml = '';
+
+        items.forEach((it, idx) => {
+            const qty = it.qty || 0;
+            const price = it.price || 0;
+            const amount = qty * price;
+            totalAmount += amount;
+            itemRowsHtml += `
+                <tr>
+                    <td style="text-align:center">${idx+1}</td>
+                    <td style="text-align:left">${escapeHtml(it.name) || '-'}</td>
+                    <td style="text-align:right">${qty.toFixed(0)}</td>
+                    <td style="text-align:right">${price.toFixed(2)}</td>
+                    <td style="text-align:right">${amount.toFixed(2)}</td>
+                </tr>
+            `;
+        });
+
+        if(items.length === 0) {
+            itemRowsHtml = `<tr><td colspan="5" style="text-align:center">${t.noItems}</td></tr>`;
+        }
+
+        const piHtml = `
+            <div class="pi-document" id="printablePI">
+                <div class="pi-header">
+                    <h1>${t.proformaTitle}</h1>
+                </div>
+                
+                <div class="two-columns">
+                    <div class="seller-box">
+                        <h4>${t.sellerTitle}</h4>
+                        <p>${escapeHtml(fields.sellerName)}</p>
+                        <p>${escapeHtml(fields.sellerAddress)}</p>
+                    </div>
+                    <div class="buyer-box">
+                        <h4>${t.buyerTitle}</h4>
+                        <p>${escapeHtml(fields.buyerName)}</p>
+                        <p>${escapeHtml(fields.buyerAddress)}</p>
+                    </div>
+                </div>
+                
+                <div class="pi-meta">
+                    <div class="pi-meta-item"><strong>${t.piNoLabel}</strong> <span>${escapeHtml(fields.piNumber)}</span></div>
+                    <div class="pi-meta-item"><strong>${t.dateLabel}</strong> <span>${escapeHtml(fields.piDate)}</span></div>
+                </div>
+                
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>${t.tableNo}</th>
+                            <th>${t.tableDesc}</th>
+                            <th>${t.tableQty}</th>
+                            <th>${t.tablePrice}</th>
+                            <th>${t.tableTotal}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemRowsHtml}
+                    </tbody>
+                </table>
+                
+                <div class="totals">
+                    <div class="totals-line">
+                        <strong>${t.subtotal}</strong> <span>USD ${totalAmount.toFixed(2)}</span>
+                    </div>
+                    <div class="totals-line left-group">
+                        <div><strong>${t.paymentTermsLabel}</strong> ${escapeHtml(fields.paymentTerms)}</div>
+                    </div>
+                    <div class="totals-line grand-total">
+                        <strong>${t.totalAmount}</strong> <span style="font-weight:800;">USD ${totalAmount.toFixed(2)}</span>
+                    </div>
+                </div>
+                
+                <div class="signature-area">
+                    <div class="signature-left">
+                        <div class="signature-line-left"></div>
+                        <div style="margin-top: 8px; font-size: 10px;">${t.authorizedSignature}</div>
+                    </div>
+                    <div class="signature-right">
+                        <div class="signature-line"></div>
+                        <div style="margin-top: 8px; font-size: 10px;">${t.companyStamp}</div>
+                    </div>
+                </div>
+                
+                <div class="terms-block">
+                    <p><strong>${t.bankRemark}</strong> ${escapeHtml(fields.remarks)}</p>
+                    <p><strong>${t.declaration}</strong> ${t.declarationText}</p>
+                </div>
+                
+                <div class="footer-note">
+                    ${t.footerNote}
+                </div>
+            </div>
+        `;
+
+        const previewDiv = document.getElementById('piPreviewArea');
+        if(previewDiv) previewDiv.innerHTML = piHtml;
+    }
+
+    function exportToPrint() {
+        generatePI(); 
+        const printableElement = document.getElementById('printablePI');
+        if (!printableElement) {
+            alert(currentLang === 'zh' ? "单据内容未生成，请稍后重试" : "Document not generated, please try again");
+            return;
+        }
+        const fields = getOtherFields();
+        const originalTitle = document.title;
+        const printWindow = window.open('', '_blank', 'width=900,height=700');
+        if (!printWindow) {
+            alert(currentLang === 'zh' ? "请允许弹出窗口，以便打印预览" : "Please allow pop-up window for print preview");
+            return;
+        }
+        
+        const cloneContent = printableElement.cloneNode(true);
+        const style = document.createElement('style');
+        style.textContent = `
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { font-family: 'Times New Roman', '宋体', SimSun, serif; background: white; padding: 0.4in; margin: 0; }
+            .pi-document { max-width: 1100px; margin: 0 auto; }
+            .pi-header { text-align: center; margin-bottom: 28px; border-bottom: 2px solid #1e4663; padding-bottom: 16px; }
+            .pi-header h1 { font-size: 32px; font-weight: 800; color: #1e3a5f; margin: 0; }
+            .items-table { width: 100%; border-collapse: collapse; margin: 24px 0; }
+            .items-table th, .items-table td { border: 1px solid #aaa; padding: 10px 8px; }
+            .items-table th:nth-child(1), .items-table td:nth-child(1) { text-align: center; }
+            .items-table th:nth-child(2), .items-table td:nth-child(2) { text-align: left; }
+            .items-table td:nth-child(3), .items-table td:nth-child(4), .items-table td:nth-child(5) { text-align: right; }
+            .two-columns { display: flex; gap: 28px; margin-bottom: 24px; flex-wrap: wrap; }
+            .seller-box, .buyer-box { flex: 1; border: 1px solid #ccc; padding: 14px 18px; border-radius: 12px; }
+            .pi-meta { margin-bottom: 24px; background: #f9f9f9; padding: 12px 20px; border-left: 4px solid #2c7da0; display: flex; gap: 32px; flex-wrap: wrap; }
+            .totals { margin: 20px 0; padding: 14px 18px; border: 1px solid #e2e8f0; border-radius: 14px; }
+            .totals-line { display: flex; justify-content: space-between; margin: 8px 0; flex-wrap: wrap; }
+            .signature-area { margin-top: 40px; margin-bottom: 30px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 40px; }
+            .signature-line-left, .signature-line { border-top: 1px solid #000; min-width: 200px; margin-top: 40px; padding-top: 8px; }
+            .terms-block { margin-top: 20px; border-top: 1px dashed #bbb; padding-top: 18px; }
+            .footer-note { text-align: center; margin-top: 25px; padding-top: 15px; font-size: 9px; border-top: 1px solid #e9edf2; }
+            @media print { body { padding: 0.2in; } }
+        `;
+        printWindow.document.head.appendChild(style);
+        printWindow.document.body.appendChild(cloneContent);
+        printWindow.document.title = `Proforma_Invoice_${fields.piNumber}`;
+        printWindow.document.close();
+        printWindow.focus();
+        
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.onafterprint = function() { 
+                printWindow.close(); 
+                document.title = originalTitle;
+            };
+        }, 100);
+    }
+
+    function bindOtherInputs() {
+        const ids = ['sellerName', 'sellerAddress', 'buyerName', 'buyerAddress', 'piNumber', 'paymentTerms', 'remarks'];
+        ids.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) el.addEventListener('input', function() {
+                if(id === 'piNumber' && this.value.trim() === "") {
+                    this.value = generateAutoPINumber();
+                }
+                generatePI();
+            });
+        });
+    }
+
+    function initLanguageSwitch() {
+        const langBtns = document.querySelectorAll('.lang-btn');
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const lang = btn.dataset.lang;
+                if (lang === currentLang) return;
+                currentLang = lang;
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateUIText();
+            });
+        });
+    }
+
+    function initApp() {
+        setAutoFields();
+        renderItemsInput();
+        bindOtherInputs();
+        generatePI();
+        
+        const genBtn = document.getElementById('generateBtn');
+        if(genBtn) genBtn.addEventListener('click', function() { generatePI(); });
+        
+        const exportBtnElem = document.getElementById('exportBtn');
+        if(exportBtnElem) exportBtnElem.addEventListener('click', function() { exportToPrint(); });
+        
+        const addBtn = document.getElementById('addItemBtn');
+        if(addBtn) addBtn.addEventListener('click', function() { addProductItem(); });
+        
+        initLanguageSwitch();
+        updateUIText();
+    }
+
+    // 检查是否已登录
+    function checkExistingLogin() {
+        const savedUser = localStorage.getItem('pi_user');
+        if (savedUser === VALID_USERNAME) {
+            isLoggedIn = true;
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            document.getElementById('logoutBtn').classList.add('visible');
+            initApp();
+        }
+    }
+
+    // 绑定登录事件
+    document.getElementById('loginBtn').addEventListener('click', handleLogin);
+    document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+    
+    // 支持回车登录
+    document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') handleLogin();
+    });
+    document.getElementById('loginUsername').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') handleLogin();
+    });
+    
+    checkExistingLogin();
+</script>
+</body>
+</html>
